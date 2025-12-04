@@ -1,0 +1,98 @@
+---
+- name: Security Hardening cho Kubernetes Nodes
+  hosts: k8s_cluster
+  become: true
+  vars:
+    ssh_port: 2222
+    allowed_ports:
+      - '6443'
+      - '10250'
+      - '30000:32767'
+      - '2379:2380'
+      - '179'
+      - '4789'
+
+  tasks:
+    # --- [FIX LỖI UBUNTU 24.04] QUAN TRỌNG ---
+    # Phải tắt socket đi thì mới đổi cổng được
+    - name: Disable SSH Socket (Ubuntu 22.04+)
+      shell: |
+        systemctl stop ssh.socket || true
+        systemctl disable ssh.socket || true
+      ignore_errors: yes
+
+    # 1. CẬP NHẬT HỆ THỐNG
+    - name: Update & Upgrade apt packages
+      apt:
+        upgrade: dist
+        update_cache: yes
+
+    # 2. CÀI ĐẶT CÔNG CỤ BẢO MẬT
+    - name: Install Security Tools
+      apt:
+        name: ['ufw', 'fail2ban', 'unattended-upgrades']
+        state: present
+
+    # 3. CẤU HÌNH SSH
+    - name: Backup file cấu hình SSH
+      copy:
+        src: /etc/ssh/sshd_config
+        dest: /etc/ssh/sshd_config.bak
+        remote_src: yes
+        force: no
+
+    - name: Đổi cổng SSH sang {{ ssh_port }}
+      lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^#?Port'
+        line: "Port {{ ssh_port }}"
+
+    - name: Cấm đăng nhập bằng Root
+      lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^#?PermitRootLogin'
+        line: "PermitRootLogin no"
+
+    - name: Cấm đăng nhập bằng Mật khẩu
+      lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^#?PasswordAuthentication'
+        line: "PasswordAuthentication no"
+
+    # 4. CẤU HÌNH TƯỜNG LỬA (UFW)
+    - name: Reset UFW
+      ufw:
+        state: reset
+
+    - name: Cho phép SSH qua cổng mới
+      ufw:
+        rule: allow
+        port: "{{ ssh_port }}"
+        proto: tcp
+
+    - name: Cho phép các cổng Kubernetes
+      ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop: "{{ allowed_ports }}"
+
+    - name: Cho phép Calico UDP
+      ufw:
+        rule: allow
+        port: '4789'
+        proto: udp
+
+    - name: Bật UFW
+      ufw:
+        state: enabled
+        policy: deny
+
+    # 5. RESTART DỊCH VỤ
+    - name: Restart SSH và Fail2Ban
+      service:
+        name: "{{ item }}"
+        state: restarted
+      loop:
+        - ssh
+        - fail2ban
