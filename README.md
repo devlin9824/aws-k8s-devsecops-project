@@ -42,5 +42,4 @@ Dự án sử dụng mô hình **IaC (Infrastructure as Code)** để đảm b�
    ansible-playbook -i inventory.ini install_k8s.yaml```
 3. **Bảo mật hệ thống**
    ```bash
-ansible-playbook -i inventory.ini hardening.yaml```
-```
+   ansible-playbook -i inventory.ini hardening.yaml```
