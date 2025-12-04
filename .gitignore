@@ -4,10 +4,11 @@
 *.tfstate.backup
 .terraform.lock.hcl
 
-# SSH Keys & Secrets (Tuyệt đối không push)
+# SSH Keys & Secrets (TUYỆT ĐỐI KHÔNG PUSH)
 *.pem
 aws_key
 aws_key.pub
+credentials-velero
 
 # Ansible
 *.retry
