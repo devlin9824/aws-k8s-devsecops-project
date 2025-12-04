@@ -36,10 +36,11 @@ Dự án sử dụng mô hình **IaC (Infrastructure as Code)** để đảm b�
    ```bash
    cd terraform
    terraform init && terraform apply
-
-cd ansible
-# Cài đặt K8s
-ansible-playbook -i inventory.ini install_k8s.yaml
-# Bảo mật hệ thống
-ansible-playbook -i inventory.ini hardening.yaml
+   cd ansible```
+2. **Cài đặt K8s**
+   ```bash
+   ansible-playbook -i inventory.ini install_k8s.yaml```
+3. **Bảo mật hệ thống**
+   ```bash
+ansible-playbook -i inventory.ini hardening.yaml```
 ```
